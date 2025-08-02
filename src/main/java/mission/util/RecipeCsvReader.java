@@ -1,39 +1,37 @@
 package mission.util;
 
-import mission.model.Cuisine;
-import mission.model.Recipe;
-
 import java.io.*;
-import java.util.ArrayList;
-import java.util.List;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 
-public class RecipeCsvReader extends CsvReader<Recipe> {
+public class RecipeCsvReader extends CsvReader<Map<Integer, Set<Integer>>> {
 
     @Override
-    public List<Recipe> read(File ignored) throws IOException {
-        List<Recipe> Recipes = new ArrayList<>();
+    public Map<Integer, Set<Integer>> read(File ignored) throws IOException {
+        Map<Integer, Set<Integer>> cuisineToIngredients = new HashMap<>();
 
-        // 클래스패스에서 리소스를 InputStream으로 가져오기
-        InputStream is = getClass().getClassLoader().getResourceAsStream("Cuisine.csv");
+        InputStream is = getClass().getClassLoader().getResourceAsStream("Recipe.csv");
         if (is == null) {
-            throw new IOException("Cuisine.csv 파일을 찾을 수 없습니다.");
+            throw new IOException("Recipe.csv 파일을 찾을 수 없습니다.");
         }
 
-        // 외부 라이브러리 없이 문자셋 명시
-        BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            String line;
+            br.readLine(); // 헤더 스킵
 
-        String line;
-        br.readLine(); // skip header
-        while ((line = br.readLine()) != null) {
-            String[] values = line.split(",");
-            if (values.length >= 3) {
-                int cuisineId = Integer.parseInt(values[0]);
-                int ingredientId = Integer.parseInt(values[2]);
-                Recipes.add(new Recipe(cuisineId, ingredientId));
+            while ((line = br.readLine()) != null) {
+                String[] values = line.split(",");
+                if (values.length >= 2) {
+                    int cuisineId = Integer.parseInt(values[0].trim());
+                    int ingredientId = Integer.parseInt(values[1].trim());
+
+                    cuisineToIngredients
+                            .computeIfAbsent(cuisineId, k -> new HashSet<>())
+                            .add(ingredientId);
+                }
             }
         }
 
-        br.close();
-        return Recipes;
+        return cuisineToIngredients;
     }
 }
