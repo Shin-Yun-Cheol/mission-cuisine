@@ -1,22 +1,35 @@
 package mission;
 
-import api.Console;
-import mission.model.Cuisine;
-import mission.util.CuisineCsvReader;
+import mission.service.SuggestCuisines;
+import mission.util.*;
+import mission.controller.CuisineSuggester;
+import mission.view.InputView;
 import mission.view.OutputView;
 
-import java.io.File;
-import java.util.List;
+import java.util.*;
 
 public class Application {
-    public static void main(String[] args) {
-        try {
-            File file = new File("path/to/Cuisine.csv"); // CSV 파일 경로 지정
-            CuisineCsvReader reader = new CuisineCsvReader();
-            List<Cuisine> cuisines = reader.read(file);
-            OutputView.printCuisines(cuisines);
-        } catch (Exception e) {
-            System.out.println("파일 읽기 실패: " + e.getMessage());
-        }
+    public static void main(String[] args) throws Exception {
+        // CSV Reader 초기화
+        IngredientCsvReader ingredientReader = new IngredientCsvReader();
+        RecipeCsvReader recipeReader = new RecipeCsvReader();
+        CuisineCsvReader cuisineReader = new CuisineCsvReader();
+
+        // Map 데이터 로드
+        Map<String, Integer> ingredientMap = ingredientReader.read(null);
+        Map<Integer, Set<Integer>> recipeMap = recipeReader.read(null);
+        Map<String, Integer> cuisineMap = cuisineReader.read(null);
+
+        SuggestCuisines service = new SuggestCuisines(ingredientMap, recipeMap, cuisineMap);
+        CuisineSuggester suggester = new CuisineSuggester(service);
+
+        // 입력
+        List<String> parsedIngredients = InputView.readIngredients();
+
+        // 추천
+        List<String> results = suggester.suggestCuisine(parsedIngredients);
+
+        // 출력
+        OutputView.printRecommendations(results);
     }
 }
